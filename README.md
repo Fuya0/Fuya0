@@ -16,7 +16,7 @@
 
 ## <img width="22" alt="" src="./art/projects.svg"> Selected projects
 
-<p align="center"><a href="https://github.com/Fuya0/foodstage-combine"><img alt="FoodStage · 食刻美食街" width="438" src="./art/foodstage.svg"></a> <a href="https://github.com/Fuya0/dotodo"><img alt="DoTodo · 桌面清单" width="438" src="./art/dotodo.svg"></a> </p>
+<p align="center"><a href="https://github.com/Fuya0/foodstage-combine"><img alt="FoodStage · 食刻美食街" width="402" src="./art/foodstage.svg"></a> <a href="https://github.com/Fuya0/dotodo"><img alt="DoTodo · 桌面清单" width="402" src="./art/dotodo.svg"></a> </p>
 
 [全部公开项目 ↗](https://github.com/Fuya0?tab=repositories)
 
