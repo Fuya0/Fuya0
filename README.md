@@ -26,12 +26,12 @@
 
 *Journal of Hazardous Materials* · 2026 · 144602 · [doi:10.1016/j.jhazmat.2026.144602](https://doi.org/10.1016/j.jhazmat.2026.144602)
 
-## <img width="22" alt="" src="./art/activity-icon.svg"> GitHub activity
+## <img width="22" alt="" src="./art/activity-icon.svg"> GitHub activity · [@Fuya0](https://github.com/Fuya0)
 
-<a href="https://github.com/Fuya0"><picture>
+<picture>
   <source media="(max-width: 650px)" srcset="./art/activity-compact.svg">
   <img width="100%" alt="Fuyao · GitHub 公开贡献日历" src="./art/activity.svg">
-</picture></a>
+</picture>
 
 
 
