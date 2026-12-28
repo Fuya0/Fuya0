@@ -103,12 +103,18 @@ DAY_COLORS = {
 }
 
 
+def themed(chart, dark):
+    """Apply the profile palette without drawing a second section heading."""
+    if not dark:
+        chart = re.sub(r'#[0-9a-f]{6}\b', lambda match: DAY_COLORS.get(match[0], match[0]), chart)
+    return chart
+
+
 def panel(chart, mobile, dark):
     """Fit the live chart into the C profile layout, keeping its animated trail."""
     w, h, pad, height, font = (600, 359, 28, 274, 27) if mobile else (1080, 330, 46, 245, 25)
     bg, ink, rule = ('#0b142d', '#f1f6ff', '#34476e') if dark else ('#ffffff', '#1c2845', '#d6deef')
-    if not dark:
-        chart = re.sub(r'#[0-9a-f]{6}\b', lambda match: DAY_COLORS.get(match[0], match[0]), chart)
+    chart = themed(chart, dark)
     chart = re.sub(r'<svg [^>]*?viewBox=', f'<svg x="{pad}" y="55" width="{w-2*pad}" height="{height}" viewBox=', chart, count=1)
     desc = re.search(r'<title>([^<]+)</title>', chart)[1]
     return (

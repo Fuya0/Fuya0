@@ -3,7 +3,6 @@
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from html import escape as esc
-import hashlib
 import subprocess
 import sys
 import re
@@ -14,30 +13,29 @@ from feeds import BLOG
 
 ROOT = Path(__file__).resolve().parents[1]
 CDN = "https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@main/"
-# The notes share one Git revision. Avoid stale @main image responses on Camo.
-art_revision = subprocess.check_output(
-    ["git", "-C", str(ROOT), "log", "-1", "--format=%H", "--", "art/notes"], text=True
-).strip()
-if not re.fullmatch("[a-f0-9]{40}", art_revision):
-    raise ValueError("The notes artwork is missing from the checkout.")
-NOTES = CDN.replace("@main/", "@" + art_revision + "/") + "art/notes/"
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
+
+
+def artwork(folder):
+    """Use the last change to the artwork so image proxies see the right revision."""
+    rev = git("log", "-1", "--format=%H", "--", folder)
+    if not re.fullmatch("[a-f0-9]{40}", rev):
+        raise ValueError("Missing artwork in " + folder)
+    return CDN.replace("@main/", "@" + rev + "/") + folder + "/"
+
+
+NOTES = artwork("art/notes")
+NATIVE = artwork("art/native")
 REPOS = {"foodstage": "foodstage-combine", "dotodo": "dotodo", "esports": "esports"}
-projects = list(REPOS) + ["fuya-engine"]
-titles = ["FoodStage", "DoTodo", "Playbook", "Fuya-Engine"]
-rows = [
-    ["summit"],
-    ["website", "mail"],
-    ["projects"],
-    projects[:2],
-    projects[2:],
-    ["paper"],
-    ["doi"],
-    ["calendar"],
-    ["city"],
+# A project without an entry in REPOS is shown as private and has no link.
+projects = [
+    ("foodstage", "FoodStage", "食刻美食街", "TypeScript · React · Three.js"),
+    ("dotodo", "DoTodo", "桌面清单", "JavaScript · Electron"),
+    ("esports", "Playbook", "电竞宝典", "JavaScript · Python"),
+    ("fuya-engine", "Fuya-Engine", "游戏引擎", "C++20 · Direct3D 11 · CMake"),
 ]
-original_art = {"summit", "website", "mail", "projects", "city"}
-dynamic = {"calendar"}
-out = ROOT / "art" / "plus"
 email = "xijudeneihe@zju.edu.cn"
 paper = "Regional mapping of soil Cd and associated risk assessment using multidimensional spatial context fusion network"
 doi = "10.1016/j.jhazmat.2026.144602"
@@ -51,36 +49,11 @@ base_urls = dict(
 base_urls.update({k: "https://github.com/Fuya0/" + v for k, v in REPOS.items()})
 counter = '<img height="23" alt="Profile views" src="https://komarev.com/ghpvc/?username=Fuya0&amp;label=Profile%20views&amp;color=7652cb&amp;style=flat-square">'
 
-sans = "'Segoe UI',-apple-system,BlinkMacSystemFont,Arial,'Microsoft YaHei','PingFang SC',sans-serif"
-mono = "'Cascadia Mono',Consolas,'Liberation Mono',monospace"
-
-
-def txt(x, y, value, size, color, weight=400, font=sans, extra=""):
-    return f'<text x="{x}" y="{y}" fill="{color}" font-family="{font}" font-size="{size}" font-weight="{weight}" {extra}>{esc(str(value))}</text>'
-
-
-def path(d, fill, stroke, width, opacity=1, extra=""):
-    return f'<path d="{d}" fill="{fill}" stroke="{stroke}" stroke-width="{width}" opacity="{opacity}" {extra}/>'
-
-
-def rect(x, y, w, h, color, r=0):
-    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{color}"/>'
-
-
-def urlText(x, y, t, size, color):
-    return txt(x, y, t, size, color, 500, sans, 'text-anchor="end"')
-
-
-def asset(key, tag):
-    return (ROOT / "art" if key in original_art else out) / f"{key}-{tag}.svg"
-
-
-# Native text stays selectable in the profile and in mobile browsers.
 bio = [
-    ("🌱", "持续学习中，探索技术的无限可能", "持续学习中", BLOG),
-    ("🔍", "关注交互体验，也好奇底层原理", "交互体验", base_urls["foodstage"]),
-    ("💡", "喜欢把脑海里的点子变成能用的产品", "能用的产品", base_urls["dotodo"]),
-    ("💻", "当前方向：全栈开发 & 开源项目", "开源项目", base_urls["projects"]),
+    "🌱 持续学习中，探索技术的无限可能",
+    "🔍 关注交互体验，也好奇底层原理",
+    "💡 喜欢把脑海里的点子变成能用的产品",
+    "💻 当前方向：全栈开发 & 开源项目",
 ]
 technologies = [
     ["ts", "TypeScript", "https://www.typescriptlang.org/"],
@@ -100,25 +73,76 @@ def link(url, label):
     return '<a href="' + esc(url) + '">' + label + "</a>"
 
 
-def icon(key, w, h=None, align="middle"):
-    return f'<img alt="" width="{w}" height="{h or w}" align="{align}" src="{NOTES}{key}.svg">'
+def picture(src, attrs, alt="", breakpoint=650):
+    """Use the theme and viewport to pick the art. Keep all section text in HTML."""
+    narrow = f"(max-width: {breakpoint}px)"
+    dark = "(prefers-color-scheme: dark)"
+    sources = "".join(
+        f'<source media="{media}" srcset="{src}-{tag}.svg">'
+        for media, tag in [(narrow + " and " + dark, "night-sm"), (narrow, "day-sm"), (dark, "night")]
+    )
+    return f'<picture>{sources}<img {attrs} alt="{esc(alt)}" src="{src}-day.svg"></picture>'
+
+
+def banner(key, width, alt):
+    return picture(CDN + "art/" + key, f'align="middle" width="{width}%"', alt)
+
+
+def heading(symbol, title, extra="", cell=False):
+    # The table's built-in padding is slightly smaller than the section inset.
+    inset = "&#8202;" if cell else ""
+    suffix = " &nbsp; <sub><sup>" + extra + "</sup></sub>" if extra else ""
+    return f"<h2>{inset}{symbol} {title}{suffix}</h2>"
+
+
+def centered(content):
+    return '<p align="center">' + content + "</p>"
 
 
 def intro():
-    figure = link(
-        base_urls["projects"],
-        f'<picture><source media="(max-width: 1200px)" srcset="{NOTES}mini.svg"><img align="right" alt="Fuyao · 查看公开项目" src="{NOTES}studio.svg"></picture>',
-    )
-    about = "<dl><dd>" + figure + "<h3>" + icon("about", 27) + " 关于我</h3>"
-    for symbol, text, phrase, url in bio:
-        about += "<p>" + symbol + "&nbsp; " + esc(text).replace(phrase, link(url, phrase)) + "</p>"
-    stack = "<h3>" + icon("stack", 27) + " 技术栈</h3>"
-    parts = [
-        link(url, "<kbd>" + icon(k, 21) + "&nbsp;" + esc(label) + "</kbd>")
-        for k, label, url in technologies
+    left = heading("👋", "关于我", cell=True) + "".join("<p>" + esc(s) + "</p>" for s in bio)
+    right = heading("🛠️", "技术栈", cell=True)
+    badges = [
+        link(url, f'<img src="{NATIVE}badge-{key}.svg" height="22" alt="{esc(label)}" align="middle">')
+        for key, label, url in technologies
     ]
-    stack += "<p>" + " &nbsp; ".join(parts) + "</p>"
-    return about + stack + "</dd></dl>"
+    for row in [badges[:4], badges[4:7], badges[7:]]:
+        right += centered(" ".join(row))
+    return (
+        '<table><tr><td width="50%" valign="top">' + left
+        + '</td><td width="920" valign="top">' + right + "</td></tr></table>"
+    )
+
+
+def project_section():
+    archive = link(base_urls["projects"], "全部项目 ↗︎")
+    body = "<dl><dd>" + heading("🚀", "精选项目", archive) + "</dd></dl>\n\n<table>"
+    for index, (key, title, label, tools) in enumerate(projects):
+        if index % 2 == 0:
+            body += "<tbody><tr>"
+        image = picture(NATIVE + key, 'align="left"', breakpoint=1199)
+        name = "<strong>" + esc(title) + "</strong>"
+        if key in REPOS:
+            image = link(base_urls[key], image)
+            name = link(base_urls[key], name)
+        else:
+            label = "🔒 " + label
+        width = "50%" if index % 2 == 0 else "920"
+        body += (
+            f'<td valign="top" width="{width}"><dl><dd>{image}</dd></dl>'
+            f"<h3>{name} &nbsp; <kbd>{esc(label)}</kbd></h3><p><code>{esc(tools)}</code></p></td>"
+        )
+        if index % 2 == 1 or index == len(projects) - 1:
+            body += "</tr></tbody>"
+    return body + "</table>"
+
+
+def publication():
+    return (
+        "<dl><dd>" + heading("📚", "发表论文") + "<p>" + link(base_urls["paper"], paper)
+        + "</p><p><em>Journal of Hazardous Materials</em> · 2026 · 144602 &nbsp; "
+        + link(base_urls["doi"], "doi:" + doi) + "</p></dd></dl>"
+    )
 
 
 def category(title, index):
@@ -135,14 +159,14 @@ def blog_section(posts):
     if len(posts) != 3:
         raise ValueError("Expected three posts")
     archive = link(BLOG + "archives/", "全部文章 ↗︎")
-    s = "<br>\n\n<dl><dd><h3>" + icon("journal", 27) + " 最新博客 &nbsp; <sub>" + archive + "</sub></h3>"
+    s = "<br>\n\n<dl><dd>" + heading("📝", "最新博客", archive)
     for i, post in enumerate(posts):
         url = post["url"]
         if not re.fullmatch(r"https://fuya0\.github\.io/blog/[\w%./~-]+/", url) or ".." in url:
             raise ValueError("Unexpected blog URL")
         title = post["title"]
         cover, label = category(title, i)
-        thumbnail = icon(cover, 86, 53, "left")
+        thumbnail = f'<img alt="" width="86" height="53" align="left" src="{NOTES}{cover}.svg">'
         s += "<p>" + link(url, thumbnail + "<strong>" + esc(title) + "</strong>") + "<br>"
         s += (
             "<sub>"
@@ -155,136 +179,44 @@ def blog_section(posts):
     return s + "</dd></dl>"
 
 
-def static_info():
-    return {
-        key: ET.parse(asset(key, "day")).getroot().attrib["aria-label"]
-        for row in rows
-        for key in row
-        if key not in dynamic
-    }
-
-
-def markup(alts, urls, files, posts):
-    def piece(k, number):
-        def src(suffix):
-            target = asset(k, suffix)
-            public = CDN + target.relative_to(ROOT).as_posix()
-            if target in files:
-                public += "?v=" + hashlib.sha256(files[target]).hexdigest()[:12]
-            return public
-
-        media = [
-            "(max-width: 650px) and (prefers-color-scheme: dark)",
-            "(max-width: 650px)",
-            "(prefers-color-scheme: dark)",
-        ]
-        tags = "".join(
-            f'<source media="{cond}" srcset="{src(theme)}">'
-            for cond, theme in zip(media, ["night-sm", "day-sm", "night"])
-        )
-        p = (
-            "<picture>"
-            + tags
-            + f'<img align="middle" alt="{esc(alts[k])}" width="{100//number}%" src="{src("day")}"></picture>'
-        )
-        return '<a href="' + esc(urls[k]) + '">' + p + "</a>" if k in urls else p
-
-    def pictures(group):
-        return (
-            '<p align="center">'
-            + "<br>".join("".join(piece(k, len(row)) for k in row) for row in group)
-            + "</p>"
-        )
-
-    return "\n\n".join(
-        [pictures(rows[:1]), intro(), pictures(rows[1:5]), blog_section(posts), pictures(rows[5:])]
-    )
-
-
-def text_version(alts, urls):
-    s = "<details><summary>项目与论文文字链接</summary><p>"
-    s += (
-        " · ".join(link(urls[k], n) for k, n in zip(projects[:3], titles)) + " · Fuya-Engine（私有）</p>"
-    )
-    s += "<p>" + link(urls["website"], "个人网站与博客") + " · " + link(urls["mail"], email) + "</p>"
-    s += (
-        "<p>"
-        + link(urls["paper"], paper)
-        + "<br><i>Journal of Hazardous Materials</i> · 2026 · 144602 · "
-        + link(urls["doi"], "doi:" + doi)
-        + "</p>"
-    )
-    return s + "<p>" + link(urls["calendar"], alts["calendar"]) + "</p></details>"
+def contributions(days):
+    files = {}
+    for mobile in (False, True):
+        chart = activity.draw(days, mobile)
+        for theme in ("day", "night"):
+            tag = theme + ("-sm" if mobile else "")
+            svg = activity.themed(chart, theme == "night")
+            if re.search(r'<script|(?:src|href)="https?:', svg):
+                raise ValueError("Unexpected external calendar content")
+            ET.fromstring(svg)
+            files[ROOT / "art" / "plus" / f"calendar-{tag}.svg"] = svg.encode("utf8")
+    end = days[-1]["date"]
+    url = f"https://github.com/Fuya0?tab=overview&from={end[:4]}-01-01&to={end}"
+    recent = sum(day["count"] for day in days[-30:])
+    label = f"最近 30 天共 {recent} 次贡献"
+    alt = "贡献统计 · " + label + " · " + ET.fromstring(chart).attrib["aria-label"]
+    title = heading("📊", "贡献统计", link(url, label))
+    graph = link(url, banner("plus/calendar", 96, alt))
+    return "<br>\n\n<dl><dd>" + title + "</dd></dl>\n\n" + centered(graph), files
 
 
 def generate(data):
-    files = {}
-    alts = static_info()
-    urls = dict(base_urls)
-    days = data["days"]
-    end = days[-1]["date"]
-    urls["calendar"] = f"https://github.com/Fuya0?tab=overview&from={end[:4]}-01-01&to={end}"
-    month = sum(d["count"] for d in days[-30:])
-    alts.update(
-        calendar=f"贡献统计 · 最近 30 天共 {month} 次贡献 · "
-        + re.search(r"<title>([^<]+)", activity.draw(days, False))[1],
-    )
-
-    def render(dark, m):
-        tag = ("night" if dark else "day") + ("-sm" if m else "")
-        w, pad = (600, 28) if m else (1080, 46)
-        bg, ink, body, muted, rule, accent = (
-            ("#0b142d", "#f1f6ff", "#d9e4f8", "#b8c9e3", "#34476e", "#a8ceff")
-            if dark
-            else ("#ffffff", "#1c2845", "#283650", "#465777", "#d6deef", "#375db2")
-        )
-
-        def emit(k, h, art):
-            desc = esc(alts[k])
-            svg = (
-                f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" preserveAspectRatio="none" role="img" aria-label="{desc}"><title>{desc}</title>'
-                + rect(-1, -1, w + 2, h + 2, bg)
-                + art
-                + "</svg>"
-            )
-            ET.fromstring(svg)
-            assert not re.search(r'<script|(?:src|href)="https?:', svg)
-            files[asset(k, tag)] = svg.encode("utf8")
-
-        def heading(title, icon, right, y=56):
-            f = 27 if m else 25
-            return (
-                txt(pad, y, icon, f - 1, ink, 400, "'Segoe UI Emoji','Apple Color Emoji',sans-serif")
-                + txt(pad + 40, y, title, f, ink, 650)
-                + path(f"M{pad+58+len(title)*f} {y-9}H{right}", "none", rule, 1.3)
-            )
-
-        chart = activity.panel(activity.draw(days, m), m, dark)
-        inner = chart[chart.index("<svg x=") : -len("</svg>")]
-        # Avoid double-counting. The short window is clearly labelled next to the year view.
-        recent = f"近 30 天 · {month} 次贡献"
-        label = urlText(w - pad, 27, recent, 20 if m else 18, accent)
-        graph = ""
-        if not m:
-            counts = [r["count"] for r in days[-30:]]
-            peak = max(max(counts), 1)
-            for i, v in enumerate(counts):
-                height = 3 + round(25 * v / peak)
-                graph += rect(
-                    w - pad - 355 + i * 5.25, 31 - height, 3.6, height, accent if v else rule, 1.8
-                )
-        emit(
-            "calendar",
-            359 if m else 330,
-            heading("贡献统计", "📊", w - pad - (213 if m else 378), 28) + label + graph + inner,
-        )
-
-    for dark in (True, False):
-        for m in (True, False):
-            render(dark, m)
-    body = markup(alts, urls, files, data["posts"])
-    readme = body + '\n\n<p align="center">' + counter + "</p>\n\n" + text_version(alts, urls) + "\n"
-    if len(files) != 4 or body.count("<picture>") != 13 or body.count("<a href=") != 28:
+    stats, files = contributions(data["days"])
+    contact = link(BLOG, banner("website", 50, "个人网站与博客"))
+    contact += link(base_urls["mail"], banner("mail", 50, email))
+    sections = [
+        centered(banner("summit", 100, "Hi, I'm Fuyao · Full-Stack Developer")),
+        intro(),
+        centered(contact),
+        project_section(),
+        blog_section(data["posts"]),
+        publication(),
+        stats,
+        centered(banner("city", 100, "See you in the next commit.")),
+        centered(counter),
+    ]
+    readme = "\n\n".join(sections) + "\n"
+    if len(files) != 4 or readme.count("<picture>") != 5 + len(projects) or readme.count("<h2>") != 6:
         raise ValueError("Incomplete profile")
     return readme, files
 
@@ -300,9 +232,6 @@ def publish_files(data):
 def pin_assets():
     """Point each live image at its last committed revision, even if an edge caches @main."""
 
-    def git(*args):
-        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
-
     readme = ROOT / "README.md"
     text = readme.read_text(encoding="utf8")
     prefix = CDN.split("@main/")[0] + "@"
@@ -310,8 +239,7 @@ def pin_assets():
         re.escape(prefix) + r"(?:main|[a-f0-9]{40})/(art/plus/[a-z0-9-]+\.svg)(?:\?v=[0-9a-f]{12})?"
     )
     targets = {
-        asset(key, tag).relative_to(ROOT).as_posix()
-        for key in dynamic
+        f"art/plus/calendar-{tag}.svg"
         for tag in ("day", "night", "day-sm", "night-sm")
     }
     if git("diff", "--name-only", "HEAD", "--", *sorted(targets)):
