@@ -94,7 +94,40 @@ def draw(rows,m):
     text(w-162,h-15,'少',14);text(w-46,h-15,'多',14)
     text(31 if m else 36,h-16,'GitHub 公开贡献日历',15)
     return ''.join(s)+'</svg>'
-if __name__=='__main__':
-    days=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8-sig')) if len(sys.argv)>1 else fetch()
-    for suffix in ('','-compact'):
-        (Path(__file__).resolve().parents[1]/'art'/f'activity{suffix}.svg').write_text(draw(days,bool(suffix)),encoding='utf8')
+
+DAY_COLORS = {
+    '#0e192a': '#ffffff', '#1c2b40': '#edf0f6', '#f1f9ff': '#25294f',
+    '#a4b7ce': '#535f72', '#234f6a': '#d4dcff', '#197d9b': '#b4b6ff',
+    '#32c5ce': '#9585ea', '#8af9de': '#5640bf', '#65f6df': '#13acac',
+    '#50d7ef': '#19aac5', '#41baff': '#3491dc',
+}
+
+
+def panel(chart, mobile, dark):
+    """Fit the live chart into the C profile layout, keeping its animated trail."""
+    w, h, pad, height, font = (600, 359, 28, 274, 27) if mobile else (1080, 330, 46, 245, 25)
+    bg, ink, rule = ('#0b142d', '#f1f6ff', '#34476e') if dark else ('#ffffff', '#1c2845', '#d6deef')
+    if not dark:
+        chart = re.sub(r'#[0-9a-f]{6}\b', lambda match: DAY_COLORS.get(match[0], match[0]), chart)
+    chart = re.sub(r'<svg [^>]*?viewBox=', f'<svg x="{pad}" y="55" width="{w-2*pad}" height="{height}" viewBox=', chart, count=1)
+    desc = re.search(r'<title>([^<]+)</title>', chart)[1]
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{desc}">'
+        f'<title>{desc}</title><rect width="{w}" height="{h}" fill="{bg}"/>'
+        f'<text x="{pad}" y="28" fill="{ink}" font-family="Segoe UI Emoji,Apple Color Emoji,sans-serif" font-size="{font-1}">📊</text>'
+        f'<text x="{pad+40}" y="28" fill="{ink}" font-family="Segoe UI,Arial,Microsoft YaHei,PingFang SC,sans-serif" font-size="{font}" font-weight="650">贡献记录</text>'
+        f'<path d="M{pad+58+font*4} 19H{w-pad}" stroke="{rule}" stroke-width="1.3"/>{chart}</svg>'
+    )
+
+
+def render(days, folder):
+    for mobile in (False, True):
+        chart = draw(days, mobile)
+        for theme in ('day', 'night'):
+            name = 'calendar-' + theme + ('-sm' if mobile else '') + '.svg'
+            (folder / name).write_text(panel(chart, mobile, theme == 'night'), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    days = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8-sig')) if len(sys.argv) > 1 else fetch()
+    render(days, Path(__file__).resolve().parents[1] / 'art')
