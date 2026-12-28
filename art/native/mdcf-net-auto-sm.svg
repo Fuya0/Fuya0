@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="208" viewBox="0 0 154 164">
+<defs>
+  <linearGradient id="deep" x1="0" y1="0" x2="1" y2=".25">
+    <stop stop-color="#9481ff"/><stop offset=".5" stop-color="#6443cf"/><stop offset=".501" stop-color="#45239b"/><stop offset="1" stop-color="#7954dc"/>
+  </linearGradient>
+  <linearGradient id="ocean" x1="0" y1="0" x2=".85" y2=".8">
+    <stop stop-color="#ace9ff"/><stop offset=".42" stop-color="#4cb8ff"/><stop offset="1" stop-color="#3b4bd4"/>
+  </linearGradient>
+  <linearGradient id="map" x1=".1" y1="0" x2=".75" y2="1">
+    <stop stop-color="#c9f999"/><stop offset=".48" stop-color="#53d7b9"/><stop offset="1" stop-color="#159bab"/>
+  </linearGradient>
+  <linearGradient id="pin" x1=".22" y1="0" x2=".75" y2="1">
+    <stop stop-color="#ffb069"/><stop offset=".4" stop-color="#ff6462"/><stop offset="1" stop-color="#da255f"/>
+  </linearGradient>
+  <path id="tile" d="M18 76Q13 73 18 70L71 43Q77 40 83 43L136 70Q141 73 136 76L83 104Q77 107 71 104Z"/>
+  <clipPath id="cut"><use href="#tile"/></clipPath>
+  <path id="side" d="M15.5 73Q15.5 75 18 76L71 104Q77 107 83 104L136 76Q138.5 75 138.5 73V80Q138.5 82 136 83L83 111Q77 114 71 111L18 83Q15.5 82 15.5 80Z"/>
+  <path id="star" d="M0 -5Q.6 -.5 4.3 0Q.6 .5 0 5Q-.6 .5 -4.3 0Q-.6 -.5 0 -5"/>
+</defs>
+<circle cx="77" cy="82" r="67" fill="#eeebff" class="tone0"/>
+<g fill="#7951ce" class="tone1"><use href="#star" x="31" y="40"/><use href="#star" x="124" y="29"/><use href="#star" x="135" y="119"/><circle cx="50" cy="19" r="1.6"/><circle cx="26" cy="122" r="1.8"/></g>
+<ellipse cx="78" cy="133" rx="39" ry="7" fill="#614bcf" opacity=".15"/>
+<g stroke-linejoin="round" stroke-linecap="round">
+  <g transform="translate(0 26)"><use href="#side" fill="url(#deep)"/><use href="#tile" fill="#a793ff" stroke="#765df8" stroke-width="1.4" class="tone2"/></g>
+  <g transform="translate(0 13)"><use href="#side" fill="url(#ocean)"/><use href="#tile" fill="#83daff" stroke="#5a9aff" stroke-width="1.5"/></g>
+  <use href="#side" fill="#107a8b"/><path d="M16 75L76.8 106V112L18 83Q15.5 81 16 75" fill="#22bca9"/>
+  <use href="#tile" fill="url(#map)"/>
+  <g clip-path="url(#cut)">
+    <path d="M6 58Q36 90 59 70T105 52L72 32Z" fill="#ccf287"/>
+    <path d="M27 83Q51 92 71 78T122 69T149 62L149 90L74 118Z" fill="#159fae" opacity=".52"/>
+    <path d="M39 93C58 79 77 95 87 77S123 67 125 51" fill="none" stroke="#ccfffb" stroke-width="9"/>
+    <path d="M39 93C58 79 77 95 87 77S123 67 125 51" fill="none" stroke="#59c5ff" stroke-width="5"/>
+    <g fill="none" stroke="#fff" opacity=".46" stroke-width="1.15">
+      <path d="M1 65L88 111M18 56L105 102M34 48L121 94M50 40L137 86M66 32L153 78"/>
+      <path d="M153 65L66 111M136 56L49 102M120 48L33 94M104 40L17 86M88 32L1 78"/>
+    </g>
+  </g>
+  <use href="#tile" fill="none" stroke="#d6fcfa" stroke-width="1.5"/>
+  <path d="M38 73L56 63L77 76L107 64L117 74L92 89L77 76L56 85L38 73" stroke="#185377" stroke-width="1.8" fill="none" opacity=".8"/>
+  <g stroke="#194d74" stroke-width="1.6" fill="white">
+    <circle cx="38" cy="73" r="3"/><circle cx="56" cy="63" r="3"/><circle cx="56" cy="85" r="3"/><circle cx="107" cy="64" r="3"/><circle cx="117" cy="74" r="3"/><circle cx="92" cy="89" r="3"/>
+  </g>
+  <ellipse cx="77" cy="76" rx="13" ry="5.5" fill="#0d4576" stroke="white" stroke-width="2" opacity=".88"/>
+  <path d="M77 76C72 68 56 52 56 39A21 21 0 0 1 98 39C98 52 82 68 77 76Z" fill="url(#pin)" stroke="#fff8f7" stroke-width="2.5"/>
+  <circle cx="77" cy="39" r="9.8" fill="#b82459"/><circle cx="77" cy="40" r="8.2" fill="#fff5f1"/>
+  <path d="M62 36Q64 26 74 24" fill="none" stroke="#ffdac0" stroke-width="3.4"/>
+</g>
+<style>@media(prefers-color-scheme:dark){.tone0{fill:#1f2955}.tone1{fill:#b6acff}.tone2{stroke:#ada5ff}}</style></svg>
