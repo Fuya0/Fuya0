@@ -1,24 +1,32 @@
-name: Refresh public contribution calendar
+name: Refresh Fuyao profile
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 18 * * *'
+
+concurrency:
+  group: profile-refresh
+  cancel-in-progress: false
+
 permissions:
   contents: write
+
 jobs:
   draw:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
-      - name: Render the public calendar
-        run: python3 .github/activity.py
-      - name: Update desktop and mobile calendars in both themes
+      - name: Render public updates, articles and contributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/home.py
+      - name: Publish only the README and generated live sections
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- art/calendar-day.svg art/calendar-night.svg art/calendar-day-sm.svg art/calendar-night-sm.svg
+          git add -u -- README.md 'art/plus/news-*.svg' 'art/plus/post-*.svg' 'art/plus/blog-*.svg' 'art/plus/updates-*.svg' 'art/plus/calendar-*.svg'
           if ! git diff --cached --quiet; then
-            git commit -m "Refresh public contribution calendar"
+            git commit -m "Refresh public project updates, blog posts and contribution statistics"
             git push
           fi
