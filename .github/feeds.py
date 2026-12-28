@@ -1,9 +1,8 @@
 """Only public sources. Keep author information and private projects out of the profile."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 from html.parser import HTMLParser
-import json
 import os
 import re
 import time
@@ -14,17 +13,11 @@ import activity
 
 OWNER = "Fuya0"
 BLOG = "https://fuya0.github.io/blog/"
-REPOS = {"foodstage": "foodstage-combine", "dotodo": "dotodo", "esports": "esports"}
-TZ = timezone(timedelta(hours=8))
 
 
 def get(url):
     host = urlsplit(url).hostname
     headers = {"User-Agent": "Fuyao-public-profile/1"}
-    if host == "api.github.com":
-        headers["Accept"] = "application/vnd.github+json"
-        if os.getenv("GITHUB_ACTIONS") and os.getenv("GH_TOKEN"):
-            headers["Authorization"] = "Bearer " + os.environ["GH_TOKEN"]
     for attempt in range(3):
         try:
             with urlopen(Request(url, headers=headers), timeout=18) as response:
@@ -79,27 +72,6 @@ def posts():
     return sorted(archive.items.values(), key=lambda item: item["date"], reverse=True)[:3]
 
 
-def project(name):
-    slug = REPOS[name]
-    base = f"https://api.github.com/repos/{OWNER}/{slug}"
-    repo = json.loads(get(base))
-    if repo["private"] or repo["visibility"] != "public" or repo["full_name"] != f"{OWNER}/{slug}":
-        raise ValueError("This project is no longer a public Fuya0 repository")
-    entry = json.loads(get(base + "/commits?per_page=1"))[0]
-    sha = entry["sha"]
-    if not re.fullmatch("[0-9a-f]{40}", sha):
-        raise ValueError("Bad commit identifier")
-    commit = entry["commit"]
-    when = datetime.fromisoformat(commit["committer"]["date"].replace("Z", "+00:00"))
-    return dict(
-        sha=sha,
-        date=when.astimezone(TZ).date().isoformat(),
-        subject=clean(commit["message"].partition("\n")[0]),
-        forks=int(repo["forks_count"]),
-        url=f"https://github.com/{OWNER}/{slug}/commit/{sha}",
-    )
-
-
 def calendar():
     os.environ["GITHUB_REPOSITORY_OWNER"] = OWNER
     for attempt in range(3):
@@ -114,8 +86,7 @@ def calendar():
 
 
 def fetch():
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(2) as pool:
         blog = pool.submit(posts)
         days = pool.submit(calendar)
-        projects = dict(zip(REPOS, pool.map(project, REPOS)))
-        return dict(posts=blog.result(), days=days.result(), projects=projects)
+        return dict(posts=blog.result(), days=days.result())

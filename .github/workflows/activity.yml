@@ -19,15 +19,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Render public updates, articles and contributions
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Refresh public articles and contributions
         run: python3 -B .github/home.py
       - name: Publish only the README and generated live sections
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -u -- 'art/plus/news-*.svg' 'art/plus/post-*.svg' 'art/plus/blog-*.svg' 'art/plus/updates-*.svg' 'art/plus/calendar-*.svg'
+          git add -u -- 'art/plus/calendar-*.svg'
           if ! git diff --cached --quiet; then
             git commit -m "Render updated profile graphics"
           fi
