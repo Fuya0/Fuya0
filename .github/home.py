@@ -28,7 +28,7 @@ def artwork(folder, pattern="*"):
 
 NOTES = artwork("art/notes")
 BADGES = artwork("art/native", "badge-*.svg")
-REPOS = {"mdcf-net": "MDCF-Net", "dotodo": "dotodo", "esports": "esports"}
+REPOS = {"mdcf-net": "MDCF-Net", "dotodo": "dotodo", "esports": "esports", "fuya-engine": "Fuya-Engine"}
 # A project without an entry in REPOS is shown as private and has no link.
 projects = [
     ("mdcf-net", "MDCF-Net", "土壤重金属预测", "Python · PyTorch · Rasterio"),
