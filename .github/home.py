@@ -18,20 +18,20 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
 
 
-def artwork(folder):
+def artwork(folder, pattern="*"):
     """Use the last change to the artwork so image proxies see the right revision."""
-    rev = git("log", "-1", "--format=%H", "--", folder)
+    rev = git("log", "-1", "--format=%H", "--", f"{folder}/{pattern}")
     if not re.fullmatch("[a-f0-9]{40}", rev):
         raise ValueError("Missing artwork in " + folder)
     return CDN.replace("@main/", "@" + rev + "/") + folder + "/"
 
 
 NOTES = artwork("art/notes")
-NATIVE = artwork("art/native")
-REPOS = {"foodstage": "foodstage-combine", "dotodo": "dotodo", "esports": "esports"}
+BADGES = artwork("art/native", "badge-*.svg")
+REPOS = {"mdcf-net": "MDCF-Net", "dotodo": "dotodo", "esports": "esports"}
 # A project without an entry in REPOS is shown as private and has no link.
 projects = [
-    ("foodstage", "FoodStage", "食刻美食街", "TypeScript · React · Three.js"),
+    ("mdcf-net", "MDCF-Net", "土壤重金属预测", "Python · PyTorch · Rasterio"),
     ("dotodo", "DoTodo", "桌面清单", "JavaScript · Electron"),
     ("esports", "Playbook", "电竞宝典", "JavaScript · Python"),
     ("fuya-engine", "Fuya-Engine", "游戏引擎", "C++20 · Direct3D 11 · CMake"),
@@ -103,7 +103,7 @@ def intro():
     left = heading("👋", "关于我", cell=True) + "".join("<p>" + esc(s) + "</p>" for s in bio)
     right = heading("🛠️", "技术栈", cell=True)
     badges = [
-        link(url, f'<img src="{NATIVE}badge-{key}.svg" height="22" alt="{esc(label)}" align="middle">')
+        link(url, f'<img src="{BADGES}badge-{key}.svg" height="22" alt="{esc(label)}" align="middle">')
         for key, label, url in technologies
     ]
     for row in [badges[:4], badges[4:7], badges[7:]]:
@@ -120,7 +120,8 @@ def project_section():
     for index, (key, title, label, tools) in enumerate(projects):
         if index % 2 == 0:
             body += "<tbody><tr>"
-        image = picture(NATIVE + key, 'align="left"', breakpoint=1199)
+        art = artwork("art/native", f"{key}-*.svg")
+        image = picture(art + key, 'align="left"', breakpoint=1199)
         name = "<strong>" + esc(title) + "</strong>"
         if key in REPOS:
             image = link(base_urls[key], image)
