@@ -77,15 +77,18 @@ def picture(src, attrs, alt="", breakpoint=650):
     """Use the theme and viewport to pick the art. Keep all section text in HTML."""
     narrow = f"(max-width: {breakpoint}px)"
     dark = "(prefers-color-scheme: dark)"
-    sources = "".join(
-        f'<source media="{media}" srcset="{src}-{tag}.svg">'
-        for media, tag in [(narrow + " and " + dark, "night-sm"), (narrow, "day-sm"), (dark, "night")]
+    # GitHub replaces the entire media condition when forcing a color scheme.
+    # Match width first. The compact SVG follows the embedding page's color scheme.
+    sources = (
+        f'<source media="{narrow}" srcset="{src}-auto-sm.svg">'
+        f'<source media="{dark}" srcset="{src}-night.svg">'
     )
     return f'<picture>{sources}<img {attrs} alt="{esc(alt)}" src="{src}-day.svg"></picture>'
 
 
 def banner(key, width, alt):
-    return picture(CDN + "art/" + key, f'align="middle" width="{width}%"', alt)
+    folder = CDN + "art/" if key == "plus/calendar" else artwork("art", f"{key}-*.svg")
+    return picture(folder + key, f'align="middle" width="{width}%"', alt)
 
 
 def heading(symbol, title, extra="", cell=False):
@@ -180,17 +183,31 @@ def blog_section(posts):
     return s + "</dd></dl>"
 
 
+def compact_calendar(chart):
+    # Reuse the desktop light palette, without duplicating the animated chart.
+    rules = "".join(
+        f'[fill="{color}"]{{fill:{light}}}' for color, light in activity.DAY_COLORS.items()
+    )
+    style = "<style>@media(prefers-color-scheme:light){" + rules + "}</style>"
+    return chart.replace("</svg>", style + "</svg>")
+
+
+CALENDAR_VARIANTS = ("day", "night", "auto-sm")
+
+
 def contributions(days):
+    chart = activity.draw(days, False)
+    variants = {
+        "day": activity.themed(chart, False),
+        "night": chart,
+        "auto-sm": compact_calendar(activity.draw(days, True)),
+    }
     files = {}
-    for mobile in (False, True):
-        chart = activity.draw(days, mobile)
-        for theme in ("day", "night"):
-            tag = theme + ("-sm" if mobile else "")
-            svg = activity.themed(chart, theme == "night")
-            if re.search(r'<script|(?:src|href)="https?:', svg):
-                raise ValueError("Unexpected external calendar content")
-            ET.fromstring(svg)
-            files[ROOT / "art" / "plus" / f"calendar-{tag}.svg"] = svg.encode("utf8")
+    for tag, svg in variants.items():
+        if re.search(r'<script|(?:src|href)="https?:', svg):
+            raise ValueError("Unexpected external calendar content")
+        ET.fromstring(svg)
+        files[ROOT / "art" / "plus" / f"calendar-{tag}.svg"] = svg.encode("utf8")
     end = days[-1]["date"]
     url = f"https://github.com/Fuya0?tab=overview&from={end[:4]}-01-01&to={end}"
     recent = sum(day["count"] for day in days[-30:])
@@ -217,7 +234,8 @@ def generate(data):
         centered(counter),
     ]
     readme = "\n\n".join(sections) + "\n"
-    if len(files) != 4 or readme.count("<picture>") != 5 + len(projects) or readme.count("<h2>") != 6:
+    if (len(files) != len(CALENDAR_VARIANTS) or readme.count("<picture>") != 5 + len(projects)
+            or readme.count("<h2>") != 6):
         raise ValueError("Incomplete profile")
     return readme, files
 
@@ -241,7 +259,7 @@ def pin_assets():
     )
     targets = {
         f"art/plus/calendar-{tag}.svg"
-        for tag in ("day", "night", "day-sm", "night-sm")
+        for tag in CALENDAR_VARIANTS
     }
     if git("diff", "--name-only", "HEAD", "--", *sorted(targets)):
         raise ValueError("Commit live art before resolving its revision.")
