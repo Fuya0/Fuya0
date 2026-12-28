@@ -4,6 +4,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from html import escape as esc
 import hashlib
+import subprocess
+import sys
 import re
 import unicodedata
 
@@ -386,5 +388,45 @@ def publish_files(data):
     print("Refreshed three public repositories, three articles and the contribution calendar.")
 
 
+def pin_assets():
+    """Point each live image at its last committed revision, even if an edge caches @main."""
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
+
+    readme = ROOT / "README.md"
+    text = readme.read_text(encoding="utf8")
+    prefix = CDN.split("@main/")[0] + "@"
+    pattern = re.escape(prefix) + r"(?:main|[a-f0-9]{40})/(art/plus/[a-z0-9-]+\.svg)(?:\?v=[0-9a-f]{12})?"
+    targets = {
+        asset(key, tag).relative_to(ROOT).as_posix()
+        for key in dynamic
+        for tag in ("day", "night", "day-sm", "night-sm")
+    }
+    if git("diff", "--name-only", "HEAD", "--", *sorted(targets)):
+        raise ValueError("Commit live art before resolving its revision.")
+    revisions = {}
+
+    def resolve(match):
+        path = match[1]
+        if path not in targets:
+            return match[0]
+        rev = git("log", "-1", "--no-renames", "--format=%H", "--", path)
+        if not re.fullmatch("[0-9a-f]{40}", rev):
+            raise ValueError("No committed revision for " + path)
+        revisions[path] = rev
+        return prefix + rev + "/" + path
+
+    result = re.sub(pattern, resolve, text)
+    if set(revisions) != targets:
+        raise ValueError("Incomplete dynamic image links")
+    readme.write_bytes(result.encode("utf8"))
+    print(f"Pinned {len(revisions)} live images to their committed versions.")
+
+
 if __name__ == "__main__":
-    publish_files(feeds.fetch())
+    if sys.argv[1:] == ["--pin"]:
+        pin_assets()
+    elif not sys.argv[1:]:
+        publish_files(feeds.fetch())
+    else:
+        raise SystemExit("Usage: python .github/home.py [--pin]")
