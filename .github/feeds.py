@@ -11,8 +11,8 @@ from urllib.request import Request, urlopen
 import activity
 
 OWNER = "Fuya0"
-BLOG = "https://fuya0.github.io/blog/"
-BLOG_BASES = (BLOG, "https://fuya0.cn/blog/")
+BLOG = "https://fuya0.cn/blog/"
+BLOG_BASES = (BLOG, "https://fuya0.github.io/blog/")
 ARCHIVES = {base + "archives/": base for base in BLOG_BASES}
 
 
