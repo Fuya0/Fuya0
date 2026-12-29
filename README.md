@@ -16,9 +16,9 @@
 
 <br>
 
-<dl><dd><h2>📊 贡献统计 &nbsp; <sub><sup><a href="https://github.com/Fuya0?tab=overview&amp;from=2026-01-01&amp;to=2026-12-28">最近 30 天共 23 次贡献</a></sup></sub></h2></dd></dl>
+<dl><dd><h2>📊 贡献统计 &nbsp; <sub><sup><a href="https://github.com/Fuya0?tab=overview&amp;from=2026-01-01&amp;to=2026-12-29">最近 30 天共 51 次贡献</a></sup></sub></h2></dd></dl>
 
-<p align="center"><a href="https://github.com/Fuya0?tab=overview&amp;from=2026-01-01&amp;to=2026-12-28"><picture><source media="(max-width: 650px)" srcset="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@1c9e132a13cca2d855e49f0168a55feaeb53e552/art/plus/calendar-auto-sm.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@7cf6a9d87d9016f0b663f67b32d3a18b7e0c8b6f/art/plus/calendar-night.svg"><img align="middle" width="96%" alt="贡献统计 · 最近 30 天共 23 次贡献 · 截至 2026-12-28 近一年 46 次贡献，12 个活跃日，最长连续 3 天" src="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@7cf6a9d87d9016f0b663f67b32d3a18b7e0c8b6f/art/plus/calendar-day.svg"></picture></a></p>
+<p align="center"><a href="https://github.com/Fuya0?tab=overview&amp;from=2026-01-01&amp;to=2026-12-29"><picture><source media="(max-width: 650px)" srcset="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@7113e4da680416708523d46db53ffe903b2d6154/art/plus/calendar-auto-sm.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@7113e4da680416708523d46db53ffe903b2d6154/art/plus/calendar-night.svg"><img align="middle" width="96%" alt="贡献统计 · 最近 30 天共 51 次贡献 · 截至 2026-12-29 近一年 74 次贡献，14 个活跃日，最长连续 4 天" src="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@7113e4da680416708523d46db53ffe903b2d6154/art/plus/calendar-day.svg"></picture></a></p>
 
 <p align="center"><picture><source media="(max-width: 650px)" srcset="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@1c9e132a13cca2d855e49f0168a55feaeb53e552/art/city-auto-sm.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@1c9e132a13cca2d855e49f0168a55feaeb53e552/art/city-night.svg"><img align="middle" width="100%" alt="See you in the next commit." src="https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@1c9e132a13cca2d855e49f0168a55feaeb53e552/art/city-day.svg"></picture></p>
 
