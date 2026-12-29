@@ -7,23 +7,25 @@ import os
 import re
 import time
 from urllib.request import Request, urlopen
-from urllib.parse import urlsplit
 
 import activity
 
 OWNER = "Fuya0"
 BLOG = "https://fuya0.github.io/blog/"
+BLOG_BASES = (BLOG, "https://fuya0.cn/blog/")
+ARCHIVES = {base + "archives/": base for base in BLOG_BASES}
 
 
 def get(url):
-    host = urlsplit(url).hostname
+    if url not in ARCHIVES:
+        raise ValueError("Unexpected source")
     headers = {"User-Agent": "Fuyao-public-profile/1"}
     for attempt in range(3):
         try:
             with urlopen(Request(url, headers=headers), timeout=18) as response:
-                if urlsplit(response.url).hostname != host:
+                if response.url not in ARCHIVES:
                     raise ValueError("Unexpected source")
-                return response.read().decode()
+                return ARCHIVES[response.url], response.read().decode()
         except OSError:
             if attempt == 2:
                 raise
@@ -36,8 +38,9 @@ def clean(s):
 
 
 class Archive(HTMLParser):
-    def __init__(self):
+    def __init__(self, base):
         super().__init__()
+        self.base = base
         self.items = {}
         self.current = None
 
@@ -49,7 +52,7 @@ class Archive(HTMLParser):
         match = re.fullmatch(r"/blog/(\d{4}/\d\d/\d\d)/[\w./%~-]+/", url)
         if match and ".." not in url:
             stamp = date.fromisoformat(match[1].replace("/", "-"))
-            self.current = dict(date=stamp.isoformat(), url=BLOG + url[6:], title="")
+            self.current = dict(date=stamp.isoformat(), url=self.base + url[6:], title="")
 
     def handle_data(self, text):
         if self.current is not None:
@@ -64,8 +67,9 @@ class Archive(HTMLParser):
 
 
 def posts():
-    archive = Archive()
-    archive.feed(get(BLOG + "archives/"))
+    base, page = get(BLOG + "archives/")
+    archive = Archive(base)
+    archive.feed(page)
     archive.close()
     if len(archive.items) < 3:
         raise ValueError("Unexpected blog archive format")

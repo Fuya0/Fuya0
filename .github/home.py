@@ -9,7 +9,7 @@ import re
 
 import activity
 import feeds
-from feeds import BLOG
+from feeds import BLOG, BLOG_BASES
 
 ROOT = Path(__file__).resolve().parents[1]
 CDN = "https://cdn.jsdelivr.net/gh/Fuya0/Fuya0@main/"
@@ -159,14 +159,24 @@ def category(title, index):
     return ("intern", "async", "interview")[index % 3], "学习笔记"
 
 
+def blog_base(url):
+    for base in BLOG_BASES:
+        if url.startswith(base) and ".." not in url and re.fullmatch(
+            r"\d{4}/\d\d/\d\d/[\w%./~-]+/", url[len(base):]
+        ):
+            return base
+    raise ValueError("Unexpected blog URL")
+
+
 def blog_section(posts):
     if len(posts) != 3:
         raise ValueError("Expected three posts")
-    archive = link(BLOG + "archives/", "全部文章 ↗︎")
+    base = blog_base(posts[0]["url"])
+    archive = link(base + "archives/", "全部文章 ↗︎")
     s = "<br>\n\n<dl><dd>" + heading("📝", "最新博客", archive)
     for i, post in enumerate(posts):
         url = post["url"]
-        if not re.fullmatch(r"https://fuya0\.github\.io/blog/[\w%./~-]+/", url) or ".." in url:
+        if blog_base(url) != base:
             raise ValueError("Unexpected blog URL")
         title = post["title"]
         cover, label = category(title, i)
@@ -220,7 +230,8 @@ def contributions(days):
 
 def generate(data):
     stats, files = contributions(data["days"])
-    contact = link(BLOG, banner("website", 50, "个人网站与博客"))
+    homepage = blog_base(data["posts"][0]["url"]).removesuffix("blog/")
+    contact = link(homepage, banner("website", 50, "个人网站与博客"))
     contact += link(base_urls["mail"], banner("mail", 50, email))
     sections = [
         centered(banner("summit", 100, "Hi, I'm Fuyao · Full-Stack Developer")),
