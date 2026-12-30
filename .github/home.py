@@ -234,7 +234,7 @@ def generate(data):
     contact = link(homepage, banner("website", 50, "个人网站与博客"))
     contact += link(base_urls["mail"], banner("mail", 50, email))
     sections = [
-        centered(banner("summit", 100, "Hi, I'm Fuyao · Full-Stack Developer")),
+        centered(banner("summit", 100, "Hi, I'm Fuya0 · Full-Stack Developer")),
         intro(),
         centered(contact),
         project_section(),
